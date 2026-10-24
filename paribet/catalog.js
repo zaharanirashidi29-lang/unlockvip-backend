@@ -655,7 +655,7 @@ const DEMO_MATCHES = [
     league: "Frontier Football League",
     home: "Emerald FC",
     away: "Eastvale Hawks",
-    day: "2026-10-20",
+    day: "2026-10-24",
     time: "22:45",
     kickMin: 22 * 60 + 45,
     script: {
@@ -678,7 +678,7 @@ const DEMO_MATCHES = [
     league: "Frontier Football League",
     home: "Greenfield Hawks",
     away: "Whitecrest Athletic SC",
-    day: "2026-10-20",
+    day: "2026-10-24",
     time: "22:45",
     kickMin: 22 * 60 + 45,
     script: {
