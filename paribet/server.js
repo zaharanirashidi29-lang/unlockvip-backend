@@ -159,6 +159,7 @@ const customMatchSchema = new mongoose.Schema(
     scoreLocked: Boolean,
     scoreHome: Number,
     scoreAway: Number,
+    correctScoreOdd: Number,
     stats: Object
   },
   { collection: "paribet_custom_matches" }
@@ -387,9 +388,15 @@ async function refreshCustomCache() {
 
 async function seedCustomMatches() {
   const existing = await loadCustomMatches();
-  const ids = new Set(existing.map((row) => row.id));
   for (const seed of customMatches.SEED) {
-    if (!ids.has(seed.id)) await saveCustomMatch(seed);
+    const saved = existing.find((row) => row.id === seed.id);
+    if (!saved) {
+      await saveCustomMatch(seed);
+      continue;
+    }
+    if (Number(saved.correctScoreOdd) !== Number(seed.correctScoreOdd)) {
+      await saveCustomMatch({ ...saved, correctScoreOdd: seed.correctScoreOdd });
+    }
   }
   await refreshCustomCache();
 }
