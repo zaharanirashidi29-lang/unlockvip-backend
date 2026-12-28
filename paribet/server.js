@@ -579,7 +579,33 @@ function currentMatches() {
   const demos = DEMO_MATCHES || [];
   const ids = new Set([...custom, ...demos].map((m) => m.id));
   const rest = (board.matches || []).filter((m) => !ids.has(m.id) && m.source !== "demo" && m.source !== "custom");
-  return live.liveMatches([...custom, ...demos, ...rest]);
+  return live.liveMatches([...custom, ...demos, ...rest]).map(withGoalkeeperSaves);
+}
+
+function withGoalkeeperSaves(match) {
+  if (!match || (match.sport && match.sport !== "football")) return match;
+  const id = String(match.id || "");
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  const odd = [1.12, 1.13, 1.14, 1.15, 1.16][hash % 5];
+  const odds = Object.assign({}, match.odds || {}, { gksu35bh: odd });
+  let markets = Array.isArray(match.markets)
+    ? match.markets.map((group) => Object.assign({}, group, { sels: (group.sels || []).slice() }))
+    : [];
+  const sel = { key: "gksu35bh", label: "Goalkeeper saves under 35", odd };
+  const index = markets.findIndex((group) => group && (group.id === "gksaves" || group.name === "Goalkeeper saves"));
+  if (index >= 0) {
+    const sels = (markets[index].sels || []).filter((item) => item.key !== "gksu35bh");
+    sels.push(sel);
+    markets[index] = Object.assign({}, markets[index], { sels });
+  } else {
+    markets = markets.concat([{ id: "gksaves", name: "Goalkeeper saves", sels: [sel] }]);
+  }
+  return Object.assign({}, match, {
+    odds,
+    markets,
+    extra: Math.max(Number(match.extra || 0), Object.keys(odds).length)
+  });
 }
 
 function catalogSports() {
