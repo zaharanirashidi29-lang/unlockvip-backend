@@ -43,4 +43,38 @@ const before = clockFor(genga.kickoff, at("2026-12-28T10:00:00+03:00"));
 console.log(`${before.phase === "pre" ? "OK" : "FAIL"} | morning is upcoming`);
 if (before.phase !== "pre") failed += 1;
 
+const hundry = SEED.find((m) => m.id === "custom-hundry-machine");
+const kimosk = SEED.find((m) => m.id === "custom-kimosk-zandsy");
+const night = [
+  ["2026-12-28T22:44:00+03:00", "pre", "22:45", "0-0", false],
+  ["2026-12-28T22:45:00+03:00", "1h", "1'", null, true],
+  ["2026-12-28T23:29:00+03:00", "1h", "45'", null, true],
+  ["2026-12-28T23:30:00+03:00", "ht", "HT", null, true],
+  ["2026-12-28T23:44:00+03:00", "ht", "HT", null, true],
+  ["2026-12-28T23:45:00+03:00", "2h", "46'", null, true],
+  ["2026-12-29T00:29:00+03:00", "2h", "90'", null, true],
+  ["2026-12-29T00:30:00+03:00", "ft", "FT", "3-2", false]
+];
+for (const [iso, period, clock, score, live] of night) {
+  const row = applyCustom(hundry, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | midnight ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const kimoskFt = applyCustom(kimosk, at("2026-12-29T00:30:00+03:00"));
+const kimoskOk = kimoskFt.period === "ft" && kimoskFt.score === "2-1";
+const kimoskCs = (kimoskFt.markets.find((g) => g.id === "cs") || {}).sels || [];
+const kimoskHas = kimoskCs.some((s) => s.key === "cs21" && s.label === "2-1");
+console.log(`${kimoskOk && kimoskHas ? "OK" : "FAIL"} | Kimosk FT ${kimoskFt.score} cs21=${kimoskHas}`);
+if (!kimoskOk || !kimoskHas) failed += 1;
+const hundryCs = (applyCustom(hundry, at("2026-12-28T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const hundryHas = hundryCs.some((s) => s.key === "cs32" && s.label === "3-2");
+console.log(`${hundryHas ? "OK" : "FAIL"} | Hundry correct score 3-2`);
+if (!hundryHas) failed += 1;
+const oddsOk = Number(applyCustom(hundry, at("2026-12-28T18:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(kimosk, at("2026-12-28T18:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(kimosk, at("2026-12-28T18:00:00+03:00")).odds["2"]) > 1;
+console.log(`${oddsOk ? "OK" : "FAIL"} | 1/X/2 odds present`);
+if (!oddsOk) failed += 1;
+
 if (failed) process.exit(1);

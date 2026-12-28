@@ -247,6 +247,44 @@ const SEED = [
       { min: 88, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-hundry-machine",
+    home: "Hundry",
+    away: "Machine",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-28T22:45:00+03:00",
+    finalHome: 3,
+    finalAway: 2,
+    odds: { 1: 2.15, x: 3.25, 2: 3.4 },
+    correctScoreOdd: 11.4,
+    goalTimes: [
+      { min: 12, side: "home" },
+      { min: 24, side: "away" },
+      { min: 40, side: "home" },
+      { min: 58, side: "away" },
+      { min: 79, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-kimosk-zandsy",
+    home: "Kimosk",
+    away: "Zandsy",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-28T22:45:00+03:00",
+    finalHome: 2,
+    finalAway: 1,
+    odds: { 1: 2.25, x: 3.2, 2: 3.3 },
+    correctScoreOdd: 11.4,
+    goalTimes: [
+      { min: 18, side: "home" },
+      { min: 36, side: "away" },
+      { min: 71, side: "home" }
+    ],
+    active: true
   })
 ];
 
