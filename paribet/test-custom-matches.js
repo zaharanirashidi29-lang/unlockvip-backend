@@ -68,9 +68,12 @@ const kimoskHas = kimoskCs.some((s) => s.key === "cs21" && s.label === "2-1");
 console.log(`${kimoskOk && kimoskHas ? "OK" : "FAIL"} | Kimosk FT ${kimoskFt.score} cs21=${kimoskHas}`);
 if (!kimoskOk || !kimoskHas) failed += 1;
 const hundryCs = (applyCustom(hundry, at("2026-12-28T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
-const hundryHas = hundryCs.some((s) => s.key === "cs32" && s.label === "3-2");
-console.log(`${hundryHas ? "OK" : "FAIL"} | Hundry correct score 3-2`);
+const hundryHas = hundryCs.some((s) => s.key === "cs32" && s.label === "3-2" && s.odd === 11.4);
+console.log(`${hundryHas ? "OK" : "FAIL"} | Hundry correct score 3-2 at 11.4`);
 if (!hundryHas) failed += 1;
+const kimoskPrice = kimoskCs.some((s) => s.key === "cs21" && s.odd === 12.3);
+console.log(`${kimoskPrice ? "OK" : "FAIL"} | Kimosk correct score 2-1 at 12.3`);
+if (!kimoskPrice) failed += 1;
 const oddsOk = Number(applyCustom(hundry, at("2026-12-28T18:00:00+03:00")).odds["1"]) > 1
   && Number(applyCustom(kimosk, at("2026-12-28T18:00:00+03:00")).odds.x) > 1
   && Number(applyCustom(kimosk, at("2026-12-28T18:00:00+03:00")).odds["2"]) > 1;

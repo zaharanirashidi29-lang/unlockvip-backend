@@ -161,8 +161,9 @@ function withFinalCorrectScore(markets, match) {
   const price = Number.isFinite(odd) && odd > 1 ? Number(odd.toFixed(2)) : fallback;
   return markets.map((group) => {
     if (group.id !== "cs") return group;
-    if ((group.sels || []).some((sel) => sel.key === key)) return group;
-    return { ...group, sels: [...(group.sels || []), { key, label, odd: price }] };
+    const sels = (group.sels || []).filter((sel) => sel.key !== key);
+    sels.push({ key, label, odd: price });
+    return { ...group, sels };
   });
 }
 
@@ -278,7 +279,7 @@ const SEED = [
     finalHome: 2,
     finalAway: 1,
     odds: { 1: 2.25, x: 3.2, 2: 3.3 },
-    correctScoreOdd: 11.4,
+    correctScoreOdd: 12.3,
     goalTimes: [
       { min: 18, side: "home" },
       { min: 36, side: "away" },
