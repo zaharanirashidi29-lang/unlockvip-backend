@@ -157,7 +157,7 @@ function withFinalCorrectScore(markets, match) {
   const key = "cs" + home + away;
   const label = home + "-" + away;
   const odd = Number(match.correctScoreOdd);
-  const fallback = home === 5 && away === 3 ? 67 : 51;
+  const fallback = home === 5 && away === 3 ? 12.3 : 11.4;
   const price = Number.isFinite(odd) && odd > 1 ? Number(odd.toFixed(2)) : fallback;
   return markets.map((group) => {
     if (group.id !== "cs") return group;
@@ -190,7 +190,7 @@ function normalizeCustom(input, existing) {
     kickoff,
     active: input.active == null ? base.active !== false : Boolean(input.active),
     odds,
-    correctScoreOdd: Number(input.correctScoreOdd ?? base.correctScoreOdd ?? 51),
+    correctScoreOdd: Number(input.correctScoreOdd ?? base.correctScoreOdd ?? 11.4),
     finalHome,
     finalAway,
     script: scriptFromGoals(times, finalHome, finalAway),
@@ -213,7 +213,7 @@ const SEED = [
     finalHome: 4,
     finalAway: 3,
     odds: { 1: 2.05, x: 3.4, 2: 3.55 },
-    correctScoreOdd: 51,
+    correctScoreOdd: 11.4,
     goalTimes: [
       { min: 11, side: "home" },
       { min: 18, side: "away" },
@@ -235,7 +235,7 @@ const SEED = [
     finalHome: 5,
     finalAway: 3,
     odds: { 1: 1.95, x: 3.5, 2: 3.8 },
-    correctScoreOdd: 67,
+    correctScoreOdd: 12.3,
     goalTimes: [
       { min: 8, side: "home" },
       { min: 16, side: "away" },
