@@ -24,7 +24,17 @@ for (const [iso, period, clock, score, live] of cases) {
   if (!ok) failed += 1;
 }
 
+const gengaMarket = applyCustom(genga, at("2026-12-28T10:00:00+03:00"));
+const gengaCs = (gengaMarket.markets.find((g) => g.id === "cs") || {}).sels || [];
+const gengaHas = gengaCs.some((s) => s.key === "cs43" && s.label === "4-3");
+console.log(`${gengaHas ? "OK" : "FAIL"} | Genga correct score 4-3`);
+if (!gengaHas) failed += 1;
+
 const pendt = applyCustom(SEED[1], at("2026-12-28T17:45:00+03:00"));
+const pendtCs = (pendt.markets.find((g) => g.id === "cs") || {}).sels || [];
+const pendtHas = pendtCs.some((s) => s.key === "cs53" && s.label === "5-3");
+console.log(`${pendtHas ? "OK" : "FAIL"} | Pendt correct score 5-3`);
+if (!pendtHas) failed += 1;
 const pendtOk = pendt.period === "ft" && pendt.score === "5-3";
 console.log(`${pendtOk ? "OK" : "FAIL"} | Pendt FT ${pendt.score}`);
 if (!pendtOk) failed += 1;

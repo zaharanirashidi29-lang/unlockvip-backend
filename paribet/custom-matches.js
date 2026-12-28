@@ -139,10 +139,31 @@ function applyCustom(match, now = new Date()) {
   row.kickLabel = eatLabel(row.kickoff);
   if (clock.phase === "ft") row.completedAt = row.completedAt || new Date(Date.parse(row.kickoff) + 105 * 60000).toISOString();
   const priced = marketsFor(row.odds || {});
-  row.markets = priced.markets;
-  row.odds = priced.odds;
+  row.markets = withFinalCorrectScore(priced.markets, row);
+  row.odds = Object.assign({}, priced.odds);
+  for (const group of row.markets) {
+    for (const sel of group.sels || []) row.odds[sel.key] = sel.odd;
+  }
   row.extra = priced.extra;
   return row;
+}
+
+function withFinalCorrectScore(markets, match) {
+  const home = Number(match.finalHome);
+  const away = Number(match.finalAway);
+  if (!Number.isInteger(home) || !Number.isInteger(away) || home < 0 || away < 0 || home > 9 || away > 9) {
+    return markets;
+  }
+  const key = "cs" + home + away;
+  const label = home + "-" + away;
+  const odd = Number(match.correctScoreOdd);
+  const fallback = home === 5 && away === 3 ? 67 : 51;
+  const price = Number.isFinite(odd) && odd > 1 ? Number(odd.toFixed(2)) : fallback;
+  return markets.map((group) => {
+    if (group.id !== "cs") return group;
+    if ((group.sels || []).some((sel) => sel.key === key)) return group;
+    return { ...group, sels: [...(group.sels || []), { key, label, odd: price }] };
+  });
 }
 
 function normalizeCustom(input, existing) {
@@ -169,6 +190,7 @@ function normalizeCustom(input, existing) {
     kickoff,
     active: input.active == null ? base.active !== false : Boolean(input.active),
     odds,
+    correctScoreOdd: Number(input.correctScoreOdd ?? base.correctScoreOdd ?? 51),
     finalHome,
     finalAway,
     script: scriptFromGoals(times, finalHome, finalAway),
@@ -191,6 +213,7 @@ const SEED = [
     finalHome: 4,
     finalAway: 3,
     odds: { 1: 2.05, x: 3.4, 2: 3.55 },
+    correctScoreOdd: 51,
     goalTimes: [
       { min: 11, side: "home" },
       { min: 18, side: "away" },
@@ -212,6 +235,7 @@ const SEED = [
     finalHome: 5,
     finalAway: 3,
     odds: { 1: 1.95, x: 3.5, 2: 3.8 },
+    correctScoreOdd: 67,
     goalTimes: [
       { min: 8, side: "home" },
       { min: 16, side: "away" },
