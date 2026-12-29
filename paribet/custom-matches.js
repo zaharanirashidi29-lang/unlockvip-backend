@@ -325,6 +325,46 @@ const SEED = [
       { min: 68, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-slip-nope-vox-wageb",
+    home: "Slip Nope",
+    away: "Vox Wageb",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-29T22:45:00+03:00",
+    finalHome: 2,
+    finalAway: 1,
+    odds: { 1: 2.1, x: 3.35, 2: 3.5 },
+    correctScoreOdd: 11.4,
+    goalTimes: [
+      { min: 19, side: "home" },
+      { min: 41, side: "away" },
+      { min: 67, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-ocean-do-snedr-tr",
+    home: "Ocean Do",
+    away: "Snedr Tr",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-29T22:45:00+03:00",
+    finalHome: 3,
+    finalAway: 4,
+    odds: { 1: 2.55, x: 3.4, 2: 2.7 },
+    correctScoreOdd: 12.3,
+    goalTimes: [
+      { min: 11, side: "home" },
+      { min: 18, side: "away" },
+      { min: 33, side: "home" },
+      { min: 40, side: "away" },
+      { min: 55, side: "away" },
+      { min: 72, side: "home" },
+      { min: 84, side: "away" }
+    ],
+    active: true
   })
 ];
 

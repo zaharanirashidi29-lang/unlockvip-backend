@@ -116,4 +116,40 @@ const todayOdds = Number(applyCustom(thendry, at("2026-12-29T10:00:00+03:00")).o
 console.log(`${todayOdds ? "OK" : "FAIL"} | today 1/X/2 odds present`);
 if (!todayOdds) failed += 1;
 
+const slipNope = SEED.find((m) => m.id === "custom-slip-nope-vox-wageb");
+const oceanDo = SEED.find((m) => m.id === "custom-ocean-do-snedr-tr");
+const late = [
+  ["2026-12-29T22:44:00+03:00", "pre", "22:45", "0-0", false],
+  ["2026-12-29T22:45:00+03:00", "1h", "1'", null, true],
+  ["2026-12-29T23:29:00+03:00", "1h", "45'", null, true],
+  ["2026-12-29T23:30:00+03:00", "ht", "HT", null, true],
+  ["2026-12-29T23:44:00+03:00", "ht", "HT", null, true],
+  ["2026-12-29T23:45:00+03:00", "2h", "46'", null, true],
+  ["2026-12-30T00:29:00+03:00", "2h", "90'", null, true],
+  ["2026-12-30T00:30:00+03:00", "ft", "FT", "2-1", false]
+];
+for (const [iso, period, clock, score, live] of late) {
+  const row = applyCustom(slipNope, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | late ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const oceanFt = applyCustom(oceanDo, at("2026-12-30T00:30:00+03:00"));
+const oceanOk = oceanFt.period === "ft" && oceanFt.score === "3-4";
+console.log(`${oceanOk ? "OK" : "FAIL"} | Ocean Do FT ${oceanFt.score}`);
+if (!oceanOk) failed += 1;
+const slipCs = (applyCustom(slipNope, at("2026-12-29T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const oceanCs = (applyCustom(oceanDo, at("2026-12-29T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const slipHas = slipCs.some((s) => s.key === "cs21" && s.label === "2-1" && s.odd === 11.4);
+const oceanHas = oceanCs.some((s) => s.key === "cs34" && s.label === "3-4" && s.odd === 12.3);
+console.log(`${slipHas ? "OK" : "FAIL"} | Slip Nope correct score 2-1 at 11.4`);
+console.log(`${oceanHas ? "OK" : "FAIL"} | Ocean Do correct score 3-4 at 12.3`);
+if (!slipHas) failed += 1;
+if (!oceanHas) failed += 1;
+const lateOdds = Number(applyCustom(slipNope, at("2026-12-29T18:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(oceanDo, at("2026-12-29T18:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(oceanDo, at("2026-12-29T18:00:00+03:00")).odds["2"]) > 1;
+console.log(`${lateOdds ? "OK" : "FAIL"} | late 1/X/2 odds present`);
+if (!lateOdds) failed += 1;
+
 if (failed) process.exit(1);
