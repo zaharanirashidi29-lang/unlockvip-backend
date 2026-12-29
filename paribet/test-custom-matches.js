@@ -80,4 +80,40 @@ const oddsOk = Number(applyCustom(hundry, at("2026-12-28T18:00:00+03:00")).odds[
 console.log(`${oddsOk ? "OK" : "FAIL"} | 1/X/2 odds present`);
 if (!oddsOk) failed += 1;
 
+const thendry = SEED.find((m) => m.id === "custom-thendry-espo");
+const inspef = SEED.find((m) => m.id === "custom-inspef-singo");
+const today = [
+  ["2026-12-29T15:59:00+03:00", "pre", "16:00", "0-0", false],
+  ["2026-12-29T16:00:00+03:00", "1h", "1'", null, true],
+  ["2026-12-29T16:44:00+03:00", "1h", "45'", null, true],
+  ["2026-12-29T16:45:00+03:00", "ht", "HT", null, true],
+  ["2026-12-29T16:59:00+03:00", "ht", "HT", null, true],
+  ["2026-12-29T17:00:00+03:00", "2h", "46'", null, true],
+  ["2026-12-29T17:44:00+03:00", "2h", "90'", null, true],
+  ["2026-12-29T17:45:00+03:00", "ft", "FT", "2-3", false]
+];
+for (const [iso, period, clock, score, live] of today) {
+  const row = applyCustom(thendry, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | today ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const inspefFt = applyCustom(inspef, at("2026-12-29T17:45:00+03:00"));
+const inspefOk = inspefFt.period === "ft" && inspefFt.score === "3-1";
+console.log(`${inspefOk ? "OK" : "FAIL"} | Inspef FT ${inspefFt.score}`);
+if (!inspefOk) failed += 1;
+const thendryCs = (applyCustom(thendry, at("2026-12-29T10:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const inspefCs = (applyCustom(inspef, at("2026-12-29T10:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const thendryHas = thendryCs.some((s) => s.key === "cs23" && s.label === "2-3" && s.odd === 11.4);
+const inspefHas = inspefCs.some((s) => s.key === "cs31" && s.label === "3-1" && s.odd === 12.3);
+console.log(`${thendryHas ? "OK" : "FAIL"} | Thendry correct score 2-3 at 11.4`);
+console.log(`${inspefHas ? "OK" : "FAIL"} | Inspef correct score 3-1 at 12.3`);
+if (!thendryHas) failed += 1;
+if (!inspefHas) failed += 1;
+const todayOdds = Number(applyCustom(thendry, at("2026-12-29T10:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(inspef, at("2026-12-29T10:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(inspef, at("2026-12-29T10:00:00+03:00")).odds["2"]) > 1;
+console.log(`${todayOdds ? "OK" : "FAIL"} | today 1/X/2 odds present`);
+if (!todayOdds) failed += 1;
+
 if (failed) process.exit(1);

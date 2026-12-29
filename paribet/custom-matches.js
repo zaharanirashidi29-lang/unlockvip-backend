@@ -286,6 +286,45 @@ const SEED = [
       { min: 71, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-thendry-espo",
+    home: "Thendry",
+    away: "Espo",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-29T16:00:00+03:00",
+    finalHome: 2,
+    finalAway: 3,
+    odds: { 1: 2.35, x: 3.3, 2: 2.95 },
+    correctScoreOdd: 11.4,
+    goalTimes: [
+      { min: 14, side: "home" },
+      { min: 22, side: "away" },
+      { min: 39, side: "away" },
+      { min: 61, side: "home" },
+      { min: 80, side: "away" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-inspef-singo",
+    home: "Inspef",
+    away: "Singo",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-29T16:00:00+03:00",
+    finalHome: 3,
+    finalAway: 1,
+    odds: { 1: 1.92, x: 3.45, 2: 4.05 },
+    correctScoreOdd: 12.3,
+    goalTimes: [
+      { min: 9, side: "home" },
+      { min: 27, side: "away" },
+      { min: 44, side: "home" },
+      { min: 68, side: "home" }
+    ],
+    active: true
   })
 ];
 
