@@ -188,4 +188,40 @@ const afternoonOdds = Number(applyCustom(kmary, at("2026-12-30T10:00:00+03:00"))
 console.log(`${afternoonOdds ? "OK" : "FAIL"} | afternoon 1/X/2 odds present`);
 if (!afternoonOdds) failed += 1;
 
+const alhmv = SEED.find((m) => m.id === "custom-alhmv-dermas");
+const anast = SEED.find((m) => m.id === "custom-anast-sport-fs");
+const tonight = [
+  ["2026-12-30T22:44:00+03:00", "pre", "22:45", "0-0", false],
+  ["2026-12-30T22:45:00+03:00", "1h", "1'", null, true],
+  ["2026-12-30T23:29:00+03:00", "1h", "45'", null, true],
+  ["2026-12-30T23:30:00+03:00", "ht", "HT", null, true],
+  ["2026-12-30T23:44:00+03:00", "ht", "HT", null, true],
+  ["2026-12-30T23:45:00+03:00", "2h", "46'", null, true],
+  ["2026-12-31T00:29:00+03:00", "2h", "90'", null, true],
+  ["2026-12-31T00:30:00+03:00", "ft", "FT", "3-2", false]
+];
+for (const [iso, period, clock, score, live] of tonight) {
+  const row = applyCustom(alhmv, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | tonight ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const anastFt = applyCustom(anast, at("2026-12-31T00:30:00+03:00"));
+const anastOk = anastFt.period === "ft" && anastFt.score === "3-1";
+console.log(`${anastOk ? "OK" : "FAIL"} | Anast FT ${anastFt.score}`);
+if (!anastOk) failed += 1;
+const alhmvCs = (applyCustom(alhmv, at("2026-12-30T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const anastCs = (applyCustom(anast, at("2026-12-30T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const alhmvHas = alhmvCs.some((s) => s.key === "cs32" && s.label === "3-2" && s.odd === 11.4);
+const anastHas = anastCs.some((s) => s.key === "cs31" && s.label === "3-1" && s.odd === 12.3);
+console.log(`${alhmvHas ? "OK" : "FAIL"} | Alhmv correct score 3-2 at 11.4`);
+console.log(`${anastHas ? "OK" : "FAIL"} | Anast correct score 3-1 at 12.3`);
+if (!alhmvHas) failed += 1;
+if (!anastHas) failed += 1;
+const tonightOdds = Number(applyCustom(alhmv, at("2026-12-30T18:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(anast, at("2026-12-30T18:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(anast, at("2026-12-30T18:00:00+03:00")).odds["2"]) > 1;
+console.log(`${tonightOdds ? "OK" : "FAIL"} | tonight 1/X/2 odds present`);
+if (!tonightOdds) failed += 1;
+
 if (failed) process.exit(1);

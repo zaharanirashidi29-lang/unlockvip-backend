@@ -403,6 +403,45 @@ const SEED = [
       { min: 81, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-alhmv-dermas",
+    home: "Alhmv",
+    away: "Dermas",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-30T22:45:00+03:00",
+    finalHome: 3,
+    finalAway: 2,
+    odds: { 1: 2.05, x: 3.4, 2: 3.6 },
+    correctScoreOdd: 11.4,
+    goalTimes: [
+      { min: 12, side: "home" },
+      { min: 21, side: "away" },
+      { min: 36, side: "home" },
+      { min: 58, side: "away" },
+      { min: 77, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-anast-sport-fs",
+    home: "Anast",
+    away: "Sport Fs",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-30T22:45:00+03:00",
+    finalHome: 3,
+    finalAway: 1,
+    odds: { 1: 1.88, x: 3.5, 2: 4.15 },
+    correctScoreOdd: 12.3,
+    goalTimes: [
+      { min: 9, side: "home" },
+      { min: 28, side: "away" },
+      { min: 52, side: "home" },
+      { min: 80, side: "home" }
+    ],
+    active: true
   })
 ];
 
