@@ -365,6 +365,44 @@ const SEED = [
       { min: 84, side: "away" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-kmary-hermas",
+    home: "Kmary",
+    away: "Hermas",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-30T16:00:00+03:00",
+    finalHome: 1,
+    finalAway: 2,
+    odds: { 1: 2.45, x: 3.25, 2: 2.85 },
+    correctScoreOdd: 11.4,
+    goalTimes: [
+      { min: 17, side: "away" },
+      { min: 38, side: "home" },
+      { min: 74, side: "away" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-vangst-man-pop",
+    home: "Vangst",
+    away: "Man Pop",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-30T16:00:00+03:00",
+    finalHome: 4,
+    finalAway: 1,
+    odds: { 1: 1.78, x: 3.55, 2: 4.4 },
+    correctScoreOdd: 12.3,
+    goalTimes: [
+      { min: 8, side: "home" },
+      { min: 26, side: "home" },
+      { min: 41, side: "away" },
+      { min: 63, side: "home" },
+      { min: 81, side: "home" }
+    ],
+    active: true
   })
 ];
 

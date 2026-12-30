@@ -152,4 +152,40 @@ const lateOdds = Number(applyCustom(slipNope, at("2026-12-29T18:00:00+03:00")).o
 console.log(`${lateOdds ? "OK" : "FAIL"} | late 1/X/2 odds present`);
 if (!lateOdds) failed += 1;
 
+const kmary = SEED.find((m) => m.id === "custom-kmary-hermas");
+const vangst = SEED.find((m) => m.id === "custom-vangst-man-pop");
+const afternoon = [
+  ["2026-12-30T15:59:00+03:00", "pre", "16:00", "0-0", false],
+  ["2026-12-30T16:00:00+03:00", "1h", "1'", null, true],
+  ["2026-12-30T16:44:00+03:00", "1h", "45'", null, true],
+  ["2026-12-30T16:45:00+03:00", "ht", "HT", null, true],
+  ["2026-12-30T16:59:00+03:00", "ht", "HT", null, true],
+  ["2026-12-30T17:00:00+03:00", "2h", "46'", null, true],
+  ["2026-12-30T17:44:00+03:00", "2h", "90'", null, true],
+  ["2026-12-30T17:45:00+03:00", "ft", "FT", "1-2", false]
+];
+for (const [iso, period, clock, score, live] of afternoon) {
+  const row = applyCustom(kmary, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | afternoon ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const vangstFt = applyCustom(vangst, at("2026-12-30T17:45:00+03:00"));
+const vangstOk = vangstFt.period === "ft" && vangstFt.score === "4-1";
+console.log(`${vangstOk ? "OK" : "FAIL"} | Vangst FT ${vangstFt.score}`);
+if (!vangstOk) failed += 1;
+const kmaryCs = (applyCustom(kmary, at("2026-12-30T10:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const vangstCs = (applyCustom(vangst, at("2026-12-30T10:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const kmaryHas = kmaryCs.some((s) => s.key === "cs12" && s.label === "1-2" && s.odd === 11.4);
+const vangstHas = vangstCs.some((s) => s.key === "cs41" && s.label === "4-1" && s.odd === 12.3);
+console.log(`${kmaryHas ? "OK" : "FAIL"} | Kmary correct score 1-2 at 11.4`);
+console.log(`${vangstHas ? "OK" : "FAIL"} | Vangst correct score 4-1 at 12.3`);
+if (!kmaryHas) failed += 1;
+if (!vangstHas) failed += 1;
+const afternoonOdds = Number(applyCustom(kmary, at("2026-12-30T10:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(vangst, at("2026-12-30T10:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(vangst, at("2026-12-30T10:00:00+03:00")).odds["2"]) > 1;
+console.log(`${afternoonOdds ? "OK" : "FAIL"} | afternoon 1/X/2 odds present`);
+if (!afternoonOdds) failed += 1;
+
 if (failed) process.exit(1);
