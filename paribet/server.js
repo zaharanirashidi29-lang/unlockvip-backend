@@ -1,6 +1,7 @@
 require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
 const express = require("express");
 const mongoose = require("mongoose");
 const { MATCHES, DEMO_MATCHES, SPORTS, PROMOS, GAMES, sportsFrom } = require("./catalog");
@@ -32,6 +33,8 @@ const BETS_FILE = path.join(DATA_DIR, "bets.json");
 const PAY_FILE = path.join(DATA_DIR, "payments.json");
 const BOOK_FILE = path.join(DATA_DIR, "bookings.json");
 const ARCHIVE_FILE = path.join(DATA_DIR, "match-archive.json");
+const CUSTOM_FILE = path.join(DATA_DIR, "custom-matches.json");
+const customMatches = require("./custom-matches");
 const MONGODB_URI = process.env.MONGODB_URI || "";
 const FT_GRACE_MS = 15 * 60 * 1000;
 const RESULTS_KEEP_MS = 36 * 60 * 60 * 1000;
@@ -139,6 +142,31 @@ const Bet = mongoose.model("ParibetBet", betSchema);
 const Payment = mongoose.model("ParibetPayment", paymentSchema);
 const Booking = mongoose.model("ParibetBooking", bookingSchema);
 const Archive = mongoose.models.ParibetMatchArchive || mongoose.model("ParibetMatchArchive", archiveSchema);
+
+const customMatchSchema = new mongoose.Schema(
+  {
+    id: { type: String, unique: true, index: true },
+    source: String,
+    sport: String,
+    league: String,
+    home: String,
+    away: String,
+    kickoff: String,
+    active: { type: Boolean, default: true },
+    odds: Object,
+    finalHome: Number,
+    finalAway: Number,
+    script: Object,
+    scoreLocked: Boolean,
+    scoreHome: Number,
+    scoreAway: Number,
+    correctScoreOdd: Number,
+    stats: Object
+  },
+  { collection: "paribet_custom_matches" }
+);
+const CustomMatch = mongoose.models.ParibetCustomMatch || mongoose.model("ParibetCustomMatch", customMatchSchema);
+let customRows = [];
 
 const board = {
   matches: MATCHES.slice(),
@@ -329,6 +357,51 @@ function isVirtualPhone(phone) {
   return VIRTUAL_PHONES.has(normalizePhone(phone));
 }
 
+async function loadCustomMatches() {
+  if (mongoReady()) return CustomMatch.find({}).lean();
+  return readJson(CUSTOM_FILE);
+}
+
+async function saveCustomMatch(rec) {
+  if (mongoReady()) {
+    await CustomMatch.updateOne({ id: rec.id }, { $set: rec }, { upsert: true });
+    return rec;
+  }
+  const rows = readJson(CUSTOM_FILE);
+  const i = rows.findIndex((row) => row.id === rec.id);
+  if (i >= 0) rows[i] = rec;
+  else rows.unshift(rec);
+  writeJson(CUSTOM_FILE, rows);
+  return rec;
+}
+
+async function deleteCustomMatch(id) {
+  if (mongoReady()) {
+    await CustomMatch.deleteOne({ id });
+    return;
+  }
+  writeJson(CUSTOM_FILE, readJson(CUSTOM_FILE).filter((row) => row.id !== id));
+}
+
+async function refreshCustomCache() {
+  customRows = await loadCustomMatches();
+}
+
+async function seedCustomMatches() {
+  const existing = await loadCustomMatches();
+  for (const seed of customMatches.SEED) {
+    const saved = existing.find((row) => row.id === seed.id);
+    if (!saved) {
+      await saveCustomMatch(seed);
+      continue;
+    }
+    if (Number(saved.correctScoreOdd) !== Number(seed.correctScoreOdd)) {
+      await saveCustomMatch({ ...saved, correctScoreOdd: seed.correctScoreOdd });
+    }
+  }
+  await refreshCustomCache();
+}
+
 function mongoReady() {
   return Boolean(MONGODB_URI) && mongoose.connection.readyState === 1;
 }
@@ -510,10 +583,37 @@ async function saveBet(rec) {
 }
 
 function currentMatches() {
+  const custom = customRows.filter((m) => m.active !== false).map((m) => customMatches.applyCustom(m));
   const demos = DEMO_MATCHES || [];
-  const ids = new Set(demos.map((m) => m.id));
-  const rest = (board.matches || []).filter((m) => !ids.has(m.id) && m.source !== "demo");
-  return live.liveMatches([...demos, ...rest]);
+  const ids = new Set([...custom, ...demos].map((m) => m.id));
+  const rest = (board.matches || []).filter((m) => !ids.has(m.id) && m.source !== "demo" && m.source !== "custom");
+  return live.liveMatches([...custom, ...demos, ...rest]).map(withGoalkeeperSaves);
+}
+
+function withGoalkeeperSaves(match) {
+  if (!match || (match.sport && match.sport !== "football")) return match;
+  const id = String(match.id || "");
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  const odd = [1.12, 1.13, 1.14, 1.15, 1.16][hash % 5];
+  const odds = Object.assign({}, match.odds || {}, { gksu35bh: odd });
+  let markets = Array.isArray(match.markets)
+    ? match.markets.map((group) => Object.assign({}, group, { sels: (group.sels || []).slice() }))
+    : [];
+  const sel = { key: "gksu35bh", label: "Goalkeeper saves under 35", odd };
+  const index = markets.findIndex((group) => group && (group.id === "gksaves" || group.name === "Goalkeeper saves"));
+  if (index >= 0) {
+    const sels = (markets[index].sels || []).filter((item) => item.key !== "gksu35bh");
+    sels.push(sel);
+    markets[index] = Object.assign({}, markets[index], { sels });
+  } else {
+    markets = markets.concat([{ id: "gksaves", name: "Goalkeeper saves", sels: [sel] }]);
+  }
+  return Object.assign({}, match, {
+    odds,
+    markets,
+    extra: Math.max(Number(match.extra || 0), Object.keys(odds).length)
+  });
 }
 
 function catalogSports() {
@@ -549,9 +649,35 @@ function lightMatch(m) {
 
 function catalogMatches() {
   return currentMatches()
-    .filter((m) => m.source === "demo" || m.live || m.period === "pre" || m.apiState === "pre" || m.apiState === "in")
+    .filter((m) => m.source === "demo" || m.source === "custom" || m.live || m.period === "pre" || m.apiState === "pre" || m.apiState === "in")
     .map(lightMatch)
     .filter(Boolean);
+}
+
+function homeCatalogPayload() {
+  const full = catalogPayload();
+  const keys = ["champions", "premier league", "la liga", "laliga", "serie a", "bundesliga", "ligue 1"];
+  const matches = (full.matches || []).filter((m) => {
+    if (m.source === "demo" || m.source === "custom") return m.period !== "ft";
+    const league = String(m.league || "").toLowerCase();
+    return m.period !== "ft" && keys.some((key) => league.includes(key));
+  });
+  return { ...full, matches, results: [], homeOnly: true };
+}
+
+function sendCatalog(req, res, payload) {
+  const body = Buffer.from(JSON.stringify(payload));
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  if (String(req.headers["accept-encoding"] || "").includes("gzip")) {
+    zlib.gzip(body, (err, gz) => {
+      if (err) return res.end(body);
+      res.setHeader("Content-Encoding", "gzip");
+      res.end(gz);
+    });
+    return;
+  }
+  res.end(body);
 }
 
 function catalogPayload(extra = {}) {
@@ -678,6 +804,7 @@ function lookupMatches(ids) {
     if (!raw || !want.has(raw.id) || map.has(raw.id)) return;
     map.set(raw.id, live.applyLive(raw));
   };
+  for (const m of customRows) take(customMatches.applyCustom(m));
   for (const m of DEMO_MATCHES || []) take(m);
   for (const m of board.matches || []) take(m);
   for (const m of board.results || []) take(m);
@@ -761,7 +888,7 @@ async function refreshFixtures() {
     if (pack.matches && pack.matches.length) {
       const incoming = new Set(pack.matches.map((m) => m.id));
       for (const old of board.matches || []) {
-        if (incoming.has(old.id) || old.source === "demo" || String(old.id || "").startsWith("demo-")) continue;
+        if (incoming.has(old.id) || old.source === "demo" || old.source === "custom" || String(old.id || "").startsWith("demo-") || String(old.id || "").startsWith("custom-")) continue;
         const row = live.applyLive(old);
         await saveArchive({
           ...row,
@@ -1209,8 +1336,9 @@ app.use(
   })
 );
 
-app.get("/api/catalog", (_req, res) => {
-  res.json(catalogPayload());
+app.get("/api/catalog", (req, res) => {
+  const home = String(req.query.home || "") === "1";
+  sendCatalog(req, res, home ? homeCatalogPayload() : catalogPayload());
 });
 
 app.get("/api/match/:id", (req, res) => {
@@ -2259,6 +2387,66 @@ app.get("/admin", (_req, res) => {
   res.sendFile(path.join(__dirname, "public", "admin.html"));
 });
 
+app.get("/admin/matches", (_req, res) => {
+  res.sendFile(path.join(__dirname, "public", "admin-matches.html"));
+});
+
+app.get("/api/admin/matches", async (_req, res) => {
+  try {
+    await refreshCustomCache();
+    res.json({
+      ok: true,
+      persist: mongoReady() ? "mongo" : "file",
+      data: customRows.map((row) => customMatches.applyCustom(row))
+    });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: "Failed to load matches" });
+  }
+});
+
+app.post("/api/admin/matches", async (req, res) => {
+  try {
+    const home = String(req.body?.home || "").trim();
+    const away = String(req.body?.away || "").trim();
+    if (!home || !away) return res.status(400).json({ ok: false, error: "Home and away are required" });
+    const rec = customMatches.normalizeCustom({
+      ...req.body,
+      id: "custom-" + nid()
+    });
+    await saveCustomMatch(rec);
+    await refreshCustomCache();
+    res.json({ ok: true, match: customMatches.applyCustom(rec) });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: "Failed to create match" });
+  }
+});
+
+app.patch("/api/admin/matches/:id", async (req, res) => {
+  try {
+    await refreshCustomCache();
+    const existing = customRows.find((row) => row.id === req.params.id);
+    if (!existing) return res.status(404).json({ ok: false, error: "Match not found" });
+    const body = { ...req.body };
+    const rec = customMatches.normalizeCustom(body, existing);
+    rec.id = existing.id;
+    await saveCustomMatch(rec);
+    await refreshCustomCache();
+    res.json({ ok: true, match: customMatches.applyCustom(rec) });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: "Failed to update match" });
+  }
+});
+
+app.delete("/api/admin/matches/:id", async (req, res) => {
+  try {
+    await deleteCustomMatch(String(req.params.id || ""));
+    await refreshCustomCache();
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: "Failed to delete match" });
+  }
+});
+
 app.get("/app/paribet.apk", (_req, res) => {
   const apk = path.join(__dirname, "public", "app", "paribet.apk");
   if (!fs.existsSync(apk)) {
@@ -2348,6 +2536,7 @@ async function start(opts = {}) {
   await reverseFakeDeposits();
   await grantVirtualAccounts().catch((err) => console.log("virtual grant", err.message));
   await loadHarakaKey().catch((err) => console.log("harakapay key", err.message));
+  await seedCustomMatches().catch((err) => console.log("custom matches", err.message));
   try {
     await Promise.race([
       refreshFixtures(),

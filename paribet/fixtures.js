@@ -4,7 +4,10 @@ const { applyBookOdds } = require("./bookodds");
 
 const TZ = "Africa/Dar_es_Salaam";
 const AHEAD_DAYS = 6;
-const ESPN = "https://site.api.espn.com/apis/site/v2/sports";
+const ESPN_HOSTS = [
+  "https://site.web.api.espn.com/apis/site/v2/sports",
+  "https://site.api.espn.com/apis/site/v2/sports"
+];
 
 function safeDate(value) {
   const d = value instanceof Date ? value : new Date(value || Date.now());
@@ -180,17 +183,22 @@ function flattenTennis(event, sportLabel) {
 }
 
 async function espnScoreboard(path, dates) {
-  const url = `${ESPN}/${path}/scoreboard`;
   const params = { limit: 400 };
   if (dates) params.dates = dates;
-  const res = await axios.get(url, {
-    params,
-    timeout: 20000,
-    headers: { Accept: "application/json", "User-Agent": "Paribet/1.0" },
-    validateStatus: () => true
-  });
-  if (res.status >= 400 || !res.data) return [];
-  return res.data.events || [];
+  let lastStatus = 0;
+  for (const host of ESPN_HOSTS) {
+    const url = `${host}/${path}/scoreboard`;
+    const res = await axios.get(url, {
+      params,
+      timeout: 20000,
+      headers: { Accept: "application/json", "User-Agent": "Paribet/1.0" },
+      validateStatus: () => true
+    });
+    lastStatus = res.status;
+    if (res.status < 400 && res.data) return res.data.events || [];
+  }
+  if (lastStatus >= 400) console.log("espn scoreboard", path, dates || "live", lastStatus);
+  return [];
 }
 
 const FEEDS = [

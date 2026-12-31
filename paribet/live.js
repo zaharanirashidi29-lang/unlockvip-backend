@@ -321,6 +321,7 @@ function applyDemo(m, now) {
 function applyLive(m, when) {
   const at = when instanceof Date ? when : new Date();
   if (m?.source === "demo") return applyDemo(m, at);
+  if (m?.source === "custom") return require("./custom-matches").applyCustom(m, at);
   if (isOfficial(m)) return applyOfficial(m);
   const row = {
     ...m,

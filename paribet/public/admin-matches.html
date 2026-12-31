@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paribet custom matches</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { margin: 0; }
+    .admin-wrap { padding: 18px; }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: top; }
+    .tools, .create { display: flex; gap: 8px; align-items: center; margin: 12px 0 16px; flex-wrap: wrap; }
+    .create input { max-width: 140px; }
+    td input { width: 64px; }
+    td input.wide { width: 120px; }
+  </style>
+</head>
+<body>
+  <div class="admin-wrap">
+    <div class="brand">PARIBET</div>
+    <h1>Custom matches</h1>
+    <p class="hint">Clock follows East Africa Time. Kickoff uses the match time, then 1H, HT, 2H, and FT.</p>
+    <form class="create" id="createForm">
+      <input class="input" name="home" placeholder="Home" required>
+      <input class="input" name="away" placeholder="Away" required>
+      <input class="input" name="kickoff" placeholder="2026-12-28T16:00:00+03:00" required>
+      <input class="input" name="odd1" placeholder="1" value="1.88">
+      <input class="input" name="oddx" placeholder="X" value="3.35">
+      <input class="input" name="odd2" placeholder="2" value="4.10">
+      <input class="input" name="finalHome" placeholder="FT home" value="0">
+      <input class="input" name="finalAway" placeholder="FT away" value="0">
+      <button class="wide" type="submit">Add match</button>
+    </form>
+    <div class="tools">
+      <button class="ghost" type="button" id="refresh">Refresh</button>
+      <span id="meta">Loading...</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Match</th>
+          <th>Status</th>
+          <th>Score</th>
+          <th>1</th>
+          <th>X</th>
+          <th>2</th>
+          <th>Active</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+  <script src="/admin-matches.js"></script>
+</body>
+</html>

@@ -37,6 +37,7 @@ const state = {
   livePoll: null,
   detailMatch: null,
   catalogError: "",
+  catalogFull: false,
   acctPin: false,
   promoSlide: 0,
   showSearch: false,
@@ -211,6 +212,9 @@ function route() {
   if (state.view === "login") state.authTab = "login";
   render();
   if (state.user) refreshMe();
+  if ((state.view === "sports" || state.view === "live" || state.view === "esports") && !state.catalogFull) {
+    loadCatalog(4).then(() => render()).catch(() => {});
+  }
 }
 
 let depositSyncAt = 0;
@@ -782,6 +786,7 @@ function matchListHtml() {
     const rows = matchesFor("sports", { skipLeague: true });
     const loading = !state.catalogError && !(state.catalog.matches || []).length;
     if (state.search) return rows.length ? eventList(rows, false, false) : `<p class="empty">No matches found.</p>`;
+    if (state.catalogError && !(state.catalog.matches || []).length) return `<p class="empty">${esc(state.catalogError)}</p>`;
     return loading ? `<p class="rb-loading">Loading the latest matches…</p>` : homeFront(state.catalog.matches || []);
   }
   const view = state.view === "live" ? "live" : state.view === "esports" ? "esports" : "sports";
@@ -825,7 +830,9 @@ function listHtml(title, view) {
       <div class="search-bar"><input class="input" id="searchBox" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search team or league" value="${esc(state.search)}"></div>
       <div id="matchList">${state.search
         ? (rows.length ? eventList(rows, false, false) : `<p class="empty">No matches found.</p>`)
-        : (loading ? `<p class="rb-loading">Loading the latest matches…</p>` : homeFront(state.catalog.matches || []))}</div>
+        : (state.catalogError && !(state.catalog.matches || []).length
+          ? `<p class="empty">${esc(state.catalogError)}</p>`
+          : (loading ? `<p class="rb-loading">Loading the latest matches…</p>` : homeFront(state.catalog.matches || [])))}</div>
       <a class="rb-all" href="#/sports">All Upcoming Matches</a>
       ${loadBetBox()}
       <section class="promo-card">
@@ -887,29 +894,77 @@ function listHtml(title, view) {
   `;
 }
 
-async function loadCatalog(retries = 3) {
+const CATALOG_CACHE_KEY = "paribet_catalog";
+
+function applyCatalog(cat, full) {
+  state.catalog = {
+    matches: cat.matches || [],
+    results: cat.results || [],
+    sports: cat.sports || [],
+    promos: cat.promos || [],
+    games: cat.games || [],
+    title: cat.title || "Today & upcoming",
+    days: cat.days || [],
+    today: cat.today || "",
+    liveCount: cat.liveCount || 0,
+    upcomingCount: cat.upcomingCount || 0
+  };
+  state.catalogFull = Boolean(full);
+  state.catalogError = "";
+}
+
+function saveCatalogCache(cat) {
+  try {
+    if (!(cat.matches || []).length) return;
+    localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify({
+      matches: cat.matches || [],
+      results: cat.results || [],
+      sports: cat.sports || [],
+      promos: cat.promos || [],
+      games: cat.games || [],
+      title: cat.title || "",
+      days: cat.days || [],
+      today: cat.today || "",
+      liveCount: cat.liveCount || 0,
+      upcomingCount: cat.upcomingCount || 0,
+      savedAt: Date.now()
+    }));
+  } catch (_) {}
+}
+
+function restoreCatalogCache() {
+  try {
+    const cat = JSON.parse(localStorage.getItem(CATALOG_CACHE_KEY) || "null");
+    if (!cat || !Array.isArray(cat.matches) || !cat.matches.length) return false;
+    applyCatalog(cat, (cat.matches || []).some((m) => m.sport && m.sport !== "football"));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function loadCatalog(retries = 3, opts = {}) {
+  const home = Boolean(opts.home);
   let lastErr = null;
   for (let i = 0; i < retries; i++) {
     try {
-      const cat = await api("/api/catalog");
-      state.catalog = {
-        matches: cat.matches || [],
-        results: cat.results || [],
-        sports: cat.sports || [],
-        promos: cat.promos || [],
-        games: cat.games || [],
-        title: cat.title || "Today & upcoming",
-        days: cat.days || [],
-        today: cat.today || "",
-        liveCount: cat.liveCount || 0,
-        upcomingCount: cat.upcomingCount || 0
-      };
-      state.catalogError = "";
+      const cat = await api(home ? "/api/catalog?home=1" : "/api/catalog");
+      if (home && state.catalogFull && (state.catalog.matches || []).length > (cat.matches || []).length) {
+        state.catalogError = "";
+        return state.catalog;
+      }
+      applyCatalog(cat, !home && !cat.homeOnly);
+      if (!home) saveCatalogCache(state.catalog);
+      else if (!localStorage.getItem(CATALOG_CACHE_KEY)) saveCatalogCache(state.catalog);
       return state.catalog;
     } catch (err) {
       lastErr = err;
-      await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+      await new Promise((r) => setTimeout(r, 700 * (i + 1)));
     }
+  }
+  if ((state.catalog.matches || []).length) {
+    state.catalogError = "";
+    return state.catalog;
   }
   state.catalogError = lastErr?.message || "Could not load events. Tap Check results.";
   throw lastErr || new Error(state.catalogError);
@@ -2426,13 +2481,31 @@ window.addEventListener("hashchange", () => {
   }
   readBooking();
   startSlipPoll();
+  restoreCatalogCache();
   route();
   const shareJob = queueShareLoad();
   try {
-    await loadCatalog(2);
+    await loadCatalog(6, { home: state.view === "home" });
     render();
   } catch (_) {
     render();
+  }
+  if (!state.catalogFull) {
+    loadCatalog(4).then(() => {
+      if (state.view !== "match") render();
+    }).catch(() => {});
+  }
+  if (!(state.catalog.matches || []).length) {
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      loadCatalog(2, { home: state.view === "home" }).then(() => {
+        render();
+        if ((state.catalog.matches || []).length || tries >= 8) clearInterval(timer);
+      }).catch(() => {
+        if (tries >= 8) clearInterval(timer);
+      });
+    }, 2500);
   }
   try {
     const pay = await api("/api/pay/networks");

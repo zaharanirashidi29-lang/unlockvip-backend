@@ -150,7 +150,7 @@
       apk.href = base + "/app/paribet.apk";
 
       if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.register(base + "/sw.js").then(function (reg) {
+        navigator.serviceWorker.register(base + "/sw.js?v=40").then(function (reg) {
           reg.update();
         }).catch(function () {});
       }
