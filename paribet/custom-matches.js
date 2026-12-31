@@ -442,6 +442,44 @@ const SEED = [
       { min: 80, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-alimg-des-kimberl",
+    home: "Alimg Des",
+    away: "Kimberl",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-31T22:45:00+03:00",
+    finalHome: 2,
+    finalAway: 1,
+    odds: { 1: 2.05, x: 3.35, 2: 3.55 },
+    correctScoreOdd: 10.4,
+    goalTimes: [
+      { min: 16, side: "home" },
+      { min: 38, side: "away" },
+      { min: 74, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-gup-gf-kanda-tg",
+    home: "Gup Gf",
+    away: "Kanda Tg",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-31T22:45:00+03:00",
+    finalHome: 3,
+    finalAway: 2,
+    odds: { 1: 2.15, x: 3.3, 2: 3.4 },
+    correctScoreOdd: 11.6,
+    goalTimes: [
+      { min: 12, side: "home" },
+      { min: 27, side: "away" },
+      { min: 41, side: "home" },
+      { min: 64, side: "away" },
+      { min: 83, side: "home" }
+    ],
+    active: true
   })
 ];
 
