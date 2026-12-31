@@ -1,4 +1,4 @@
-const CACHE = "paribet-app-v39";
+const CACHE = "paribet-app-v40";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -7,7 +7,7 @@ self.addEventListener("install", (event) => {
     const assets = [
       "",
       "styles.css?v=34",
-      "app.js?v=66",
+      "app.js?v=67",
       "manifest.webmanifest",
       "download",
       "icons/icon-192.png",
@@ -80,6 +80,28 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes("/api/catalog")) {
+    event.respondWith((async () => {
+      try {
+        const res = await fetchWithRetry(req);
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      } catch (_) {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        const home = await caches.match(new URL("/api/catalog?home=1", self.registration.scope));
+        if (home) return home;
+        return new Response(JSON.stringify({ ok: false, error: "Could not load matches" }), {
+          status: 503,
+          headers: { "Content-Type": "application/json" }
+        });
+      }
+    })());
+    return;
+  }
   if (url.pathname.includes("/api/")) return;
 
   event.respondWith((async () => {

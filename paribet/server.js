@@ -1,6 +1,7 @@
 require("dotenv").config();
 const fs = require("fs");
 const path = require("path");
+const zlib = require("zlib");
 const express = require("express");
 const mongoose = require("mongoose");
 const { MATCHES, DEMO_MATCHES, SPORTS, PROMOS, GAMES, sportsFrom } = require("./catalog");
@@ -651,6 +652,32 @@ function catalogMatches() {
     .filter((m) => m.source === "demo" || m.source === "custom" || m.live || m.period === "pre" || m.apiState === "pre" || m.apiState === "in")
     .map(lightMatch)
     .filter(Boolean);
+}
+
+function homeCatalogPayload() {
+  const full = catalogPayload();
+  const keys = ["champions", "premier league", "la liga", "laliga", "serie a", "bundesliga", "ligue 1"];
+  const matches = (full.matches || []).filter((m) => {
+    if (m.source === "demo" || m.source === "custom") return m.period !== "ft";
+    const league = String(m.league || "").toLowerCase();
+    return m.period !== "ft" && keys.some((key) => league.includes(key));
+  });
+  return { ...full, matches, results: [], homeOnly: true };
+}
+
+function sendCatalog(req, res, payload) {
+  const body = Buffer.from(JSON.stringify(payload));
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  if (String(req.headers["accept-encoding"] || "").includes("gzip")) {
+    zlib.gzip(body, (err, gz) => {
+      if (err) return res.end(body);
+      res.setHeader("Content-Encoding", "gzip");
+      res.end(gz);
+    });
+    return;
+  }
+  res.end(body);
 }
 
 function catalogPayload(extra = {}) {
@@ -1309,8 +1336,9 @@ app.use(
   })
 );
 
-app.get("/api/catalog", (_req, res) => {
-  res.json(catalogPayload());
+app.get("/api/catalog", (req, res) => {
+  const home = String(req.query.home || "") === "1";
+  sendCatalog(req, res, home ? homeCatalogPayload() : catalogPayload());
 });
 
 app.get("/api/match/:id", (req, res) => {
