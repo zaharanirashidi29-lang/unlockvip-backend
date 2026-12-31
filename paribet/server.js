@@ -1325,6 +1325,7 @@ async function sweepOpenDeposits() {
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.get(["/", "/index.html"], (_req, res) => sendIndex(res));
 app.use(
   express.static(path.join(__dirname, "public"), {
     etag: false,
@@ -2477,9 +2478,19 @@ app.get("/health", (_req, res) => {
   });
 });
 
+function sendIndex(res) {
+  const file = path.join(__dirname, "public", "index.html");
+  let html = fs.readFileSync(file, "utf8");
+  const payload = JSON.stringify(homeCatalogPayload()).replace(/</g, "\\u003c");
+  html = html.replace("</head>", `<script>window.PARIBET_HOME=${payload};</script></head>`);
+  res.setHeader("Cache-Control", "no-store");
+  res.type("html").send(html);
+}
+
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api")) return next();
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  if (req.path.startsWith("/admin")) return next();
+  sendIndex(res);
 });
 
 async function reverseFakeDeposits() {
