@@ -224,4 +224,44 @@ const tonightOdds = Number(applyCustom(alhmv, at("2026-12-30T18:00:00+03:00")).o
 console.log(`${tonightOdds ? "OK" : "FAIL"} | tonight 1/X/2 odds present`);
 if (!tonightOdds) failed += 1;
 
+const alimg = SEED.find((m) => m.id === "custom-alimg-des-kimberl");
+const gup = SEED.find((m) => m.id === "custom-gup-gf-kanda-tg");
+const nye = [
+  ["2026-12-31T22:44:00+03:00", "pre", "22:45", "0-0", false],
+  ["2026-12-31T22:45:00+03:00", "1h", "1'", null, true],
+  ["2026-12-31T23:29:00+03:00", "1h", "45'", null, true],
+  ["2026-12-31T23:30:00+03:00", "ht", "HT", null, true],
+  ["2026-12-31T23:44:00+03:00", "ht", "HT", null, true],
+  ["2026-12-31T23:45:00+03:00", "2h", "46'", null, true],
+  ["2027-01-01T00:29:00+03:00", "2h", "90'", null, true],
+  ["2027-01-01T00:30:00+03:00", "ft", "FT", "2-1", false]
+];
+for (const [iso, period, clock, score, live] of nye) {
+  const row = applyCustom(alimg, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | nye ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const gupFt = applyCustom(gup, at("2027-01-01T00:30:00+03:00"));
+const gupOk = gupFt.period === "ft" && gupFt.score === "3-2";
+console.log(`${gupOk ? "OK" : "FAIL"} | Gup Gf FT ${gupFt.score}`);
+if (!gupOk) failed += 1;
+const alimgCs = (applyCustom(alimg, at("2026-12-31T15:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const gupCs = (applyCustom(gup, at("2026-12-31T15:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const alimgHas = alimgCs.some((s) => s.key === "cs21" && s.label === "2-1" && s.odd === 10.4);
+const gupHas = gupCs.some((s) => s.key === "cs32" && s.label === "3-2" && s.odd === 11.6);
+console.log(`${alimgHas ? "OK" : "FAIL"} | Alimg Des correct score 2-1 at 10.4`);
+console.log(`${gupHas ? "OK" : "FAIL"} | Gup Gf correct score 3-2 at 11.6`);
+if (!alimgHas) failed += 1;
+if (!gupHas) failed += 1;
+const nyeOdds = Number(applyCustom(alimg, at("2026-12-31T15:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(gup, at("2026-12-31T15:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(gup, at("2026-12-31T15:00:00+03:00")).odds["2"]) > 1;
+console.log(`${nyeOdds ? "OK" : "FAIL"} | nye 1/X/2 odds present`);
+if (!nyeOdds) failed += 1;
+const nyeUpcoming = applyCustom(alimg, at("2026-12-31T15:00:00+03:00"));
+const upcomingOk = nyeUpcoming.period === "pre" && nyeUpcoming.score === "0-0" && nyeUpcoming.live === false;
+console.log(`${upcomingOk ? "OK" : "FAIL"} | Alimg Des upcoming before kickoff`);
+if (!upcomingOk) failed += 1;
+
 if (failed) process.exit(1);
