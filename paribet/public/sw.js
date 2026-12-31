@@ -1,4 +1,4 @@
-const CACHE = "paribet-app-v38";
+const CACHE = "paribet-app-v39";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
@@ -7,7 +7,7 @@ self.addEventListener("install", (event) => {
     const assets = [
       "",
       "styles.css?v=34",
-      "app.js?v=65",
+      "app.js?v=66",
       "manifest.webmanifest",
       "download",
       "icons/icon-192.png",
@@ -23,17 +23,57 @@ self.addEventListener("activate", (event) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
     await self.clients.claim();
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    await Promise.all(windows.map((client) => {
-      if (client.url && client.navigate) return client.navigate(client.url);
-      return null;
-    }));
   })());
 });
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithRetry(req) {
+  let lastErr = null;
+  for (let i = 0; i < 3; i++) {
+    try {
+      return await fetch(req);
+    } catch (err) {
+      lastErr = err;
+      await wait(300 * (i + 1));
+    }
+  }
+  throw lastErr || new Error("network");
+}
+
+function shouldCache(url, res) {
+  return Boolean(
+    res &&
+    res.ok &&
+    (url.pathname === "/" ||
+      url.pathname.endsWith(".js") ||
+      url.pathname.endsWith(".css") ||
+      url.pathname.endsWith(".png") ||
+      url.pathname.endsWith(".webmanifest") ||
+      url.pathname === "/download")
+  );
+}
+
+async function fallbackResponse(req) {
+  const cached = await caches.match(req);
+  if (cached) return cached;
+  const accept = req.headers.get("accept") || "";
+  if (req.mode === "navigate" || accept.includes("text/html")) {
+    const home = await caches.match(new URL("/", self.registration.scope));
+    if (home) return home;
+    return new Response(
+      "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Paribet</title></head><body style='font-family:sans-serif;background:#091a0d;color:#fff;padding:24px'><h1>Paribet</h1><p>The connection dropped. Refresh the page.</p><p><a href='/' style='color:#b6ff4a'>Open Paribet</a></p></body></html>",
+      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }
+    );
+  }
+  return new Response("", { status: 504, statusText: "Network error" });
+}
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -42,15 +82,16 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/api/")) return;
 
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok && (url.pathname === "/" || url.pathname.endsWith(".js") || url.pathname.endsWith(".css") || url.pathname.endsWith(".png") || url.pathname.endsWith(".webmanifest") || url.pathname === "/download")) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req))
-  );
+  event.respondWith((async () => {
+    try {
+      const res = await fetchWithRetry(req);
+      if (shouldCache(url, res)) {
+        const copy = res.clone();
+        caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+      }
+      return res;
+    } catch (_) {
+      return fallbackResponse(req);
+    }
+  })());
 });

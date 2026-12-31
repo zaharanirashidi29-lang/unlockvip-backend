@@ -782,6 +782,7 @@ function matchListHtml() {
     const rows = matchesFor("sports", { skipLeague: true });
     const loading = !state.catalogError && !(state.catalog.matches || []).length;
     if (state.search) return rows.length ? eventList(rows, false, false) : `<p class="empty">No matches found.</p>`;
+    if (state.catalogError && !(state.catalog.matches || []).length) return `<p class="empty">${esc(state.catalogError)}</p>`;
     return loading ? `<p class="rb-loading">Loading the latest matches…</p>` : homeFront(state.catalog.matches || []);
   }
   const view = state.view === "live" ? "live" : state.view === "esports" ? "esports" : "sports";
@@ -825,7 +826,9 @@ function listHtml(title, view) {
       <div class="search-bar"><input class="input" id="searchBox" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search team or league" value="${esc(state.search)}"></div>
       <div id="matchList">${state.search
         ? (rows.length ? eventList(rows, false, false) : `<p class="empty">No matches found.</p>`)
-        : (loading ? `<p class="rb-loading">Loading the latest matches…</p>` : homeFront(state.catalog.matches || []))}</div>
+        : (state.catalogError && !(state.catalog.matches || []).length
+          ? `<p class="empty">${esc(state.catalogError)}</p>`
+          : (loading ? `<p class="rb-loading">Loading the latest matches…</p>` : homeFront(state.catalog.matches || [])))}</div>
       <a class="rb-all" href="#/sports">All Upcoming Matches</a>
       ${loadBetBox()}
       <section class="promo-card">
@@ -908,7 +911,7 @@ async function loadCatalog(retries = 3) {
       return state.catalog;
     } catch (err) {
       lastErr = err;
-      await new Promise((r) => setTimeout(r, 600 * (i + 1)));
+      await new Promise((r) => setTimeout(r, 800 * (i + 1)));
     }
   }
   state.catalogError = lastErr?.message || "Could not load events. Tap Check results.";
@@ -2429,7 +2432,7 @@ window.addEventListener("hashchange", () => {
   route();
   const shareJob = queueShareLoad();
   try {
-    await loadCatalog(2);
+    await loadCatalog(6);
     render();
   } catch (_) {
     render();
