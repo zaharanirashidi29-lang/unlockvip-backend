@@ -98,6 +98,7 @@ function showWelcomeBonus(amount) {
 async function api(url, opts) {
   const res = await fetch(BASE + url, {
     headers: { "Content-Type": "application/json" },
+    cache: "no-store",
     ...opts
   });
   const data = await res.json().catch(() => ({}));
@@ -2481,7 +2482,12 @@ window.addEventListener("hashchange", () => {
   }
   readBooking();
   startSlipPoll();
-  restoreCatalogCache();
+  if (window.PARIBET_HOME && Array.isArray(window.PARIBET_HOME.matches) && window.PARIBET_HOME.matches.length) {
+    applyCatalog(window.PARIBET_HOME, false);
+    saveCatalogCache(window.PARIBET_HOME);
+  } else {
+    restoreCatalogCache();
+  }
   route();
   const shareJob = queueShareLoad();
   try {

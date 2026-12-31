@@ -12,6 +12,20 @@
   <link rel="manifest" href="/manifest.webmanifest" id="paribetManifest">
   <link rel="apple-touch-icon" href="/icons/icon-180.png" id="paribetAppleIcon">
   <script>
+    (function () {
+      if (!("serviceWorker" in navigator) || !window.caches) return;
+      var flag = "paribet_phone_reset_3";
+      try { if (sessionStorage.getItem(flag)) return; } catch (e) {}
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        return caches.keys().then(function (keys) {
+          if (!regs.length && !keys.length) return;
+          try { sessionStorage.setItem(flag, "1"); } catch (e) {}
+          return Promise.all(regs.map(function (reg) { return reg.unregister(); })).then(function () {
+            return Promise.all(keys.map(function (key) { return caches.delete(key); }));
+          }).then(function () { location.reload(); });
+        });
+      }).catch(function () {});
+    })();
     window.PARIBET_BASE = location.pathname === "/paribet" || location.pathname.startsWith("/paribet/")
       ? "/paribet"
       : "";
@@ -96,7 +110,7 @@
       if (side) side.setAttribute("href", base + "/download");
       if (barLink) barLink.setAttribute("href", base + "/download");
       var s = document.createElement("script");
-      s.src = base + "/app.js?v=67";
+      s.src = base + "/app.js?v=68";
       document.body.appendChild(s);
       if ("serviceWorker" in navigator) {
         var reloaded = false;
@@ -105,7 +119,7 @@
           reloaded = true;
           location.reload();
         });
-        navigator.serviceWorker.register(base + "/sw.js?v=40").then(function (reg) {
+        navigator.serviceWorker.register(base + "/sw.js?v=41").then(function (reg) {
           reg.update();
         }).catch(function () {});
       }
