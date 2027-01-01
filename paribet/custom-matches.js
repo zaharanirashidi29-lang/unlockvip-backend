@@ -442,6 +442,82 @@ const SEED = [
       { min: 80, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-alimg-des-kimberl",
+    home: "Alimg Des",
+    away: "Kimberl",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-31T22:45:00+03:00",
+    finalHome: 2,
+    finalAway: 1,
+    odds: { 1: 2.05, x: 3.35, 2: 3.55 },
+    correctScoreOdd: 10.4,
+    goalTimes: [
+      { min: 16, side: "home" },
+      { min: 38, side: "away" },
+      { min: 74, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-gup-gf-kanda-tg",
+    home: "Gup Gf",
+    away: "Kanda Tg",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2026-12-31T22:45:00+03:00",
+    finalHome: 3,
+    finalAway: 2,
+    odds: { 1: 2.15, x: 3.3, 2: 3.4 },
+    correctScoreOdd: 11.6,
+    goalTimes: [
+      { min: 12, side: "home" },
+      { min: 27, side: "away" },
+      { min: 41, side: "home" },
+      { min: 64, side: "away" },
+      { min: 83, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-mistak-hp-gemip-sc",
+    home: "Mistak Hp",
+    away: "Gemip Sc",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-01T16:00:00+03:00",
+    finalHome: 1,
+    finalAway: 1,
+    odds: { 1: 2.2, x: 3.15, 2: 3.45 },
+    correctScoreOdd: 10.7,
+    goalTimes: [
+      { min: 22, side: "home" },
+      { min: 68, side: "away" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-parnd-vb-himaly",
+    home: "Parnd Vb",
+    away: "Himaly",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-01T16:00:00+03:00",
+    finalHome: 2,
+    finalAway: 4,
+    odds: { 1: 2.55, x: 3.4, 2: 2.65 },
+    correctScoreOdd: 11.5,
+    goalTimes: [
+      { min: 14, side: "away" },
+      { min: 29, side: "home" },
+      { min: 41, side: "away" },
+      { min: 58, side: "away" },
+      { min: 73, side: "home" },
+      { min: 86, side: "away" }
+    ],
+    active: true
   })
 ];
 

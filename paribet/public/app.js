@@ -96,14 +96,26 @@ function showWelcomeBonus(amount) {
 }
 
 async function api(url, opts) {
-  const res = await fetch(BASE + url, {
-    headers: { "Content-Type": "application/json" },
-    ...opts
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.ok === false) throw new Error(data.error || "Request failed");
-  if (data.user) saveUser(data.user);
-  return data;
+  const method = String((opts && opts.method) || "GET").toUpperCase();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), method === "GET" ? 8000 : 45000);
+  try {
+    const res = await fetch(BASE + url, {
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      ...opts,
+      signal: ctrl.signal
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.ok === false) throw new Error(data.error || "Request failed");
+    if (data.user) saveUser(data.user);
+    return data;
+  } catch (err) {
+    if (err && err.name === "AbortError") throw new Error("Request timed out");
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 function go(page) { location.hash = "#/" + page; }
@@ -2481,14 +2493,22 @@ window.addEventListener("hashchange", () => {
   }
   readBooking();
   startSlipPoll();
-  restoreCatalogCache();
+  if (window.PARIBET_HOME && Array.isArray(window.PARIBET_HOME.matches) && window.PARIBET_HOME.matches.length) {
+    applyCatalog(window.PARIBET_HOME, false);
+    saveCatalogCache(window.PARIBET_HOME);
+  } else {
+    restoreCatalogCache();
+  }
   route();
   const shareJob = queueShareLoad();
-  try {
-    await loadCatalog(6, { home: state.view === "home" });
+  const hasHome = (state.catalog.matches || []).length > 0;
+  const catalogJob = loadCatalog(hasHome ? 3 : 6, { home: state.view === "home" }).then(() => {
     render();
-  } catch (_) {
+  }).catch(() => {
     render();
+  });
+  if (!hasHome) {
+    try { await catalogJob; } catch (_) {}
   }
   if (!state.catalogFull) {
     loadCatalog(4).then(() => {
