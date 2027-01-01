@@ -300,4 +300,40 @@ const janOdds = Number(applyCustom(mistak, at("2027-01-01T10:00:00+03:00")).odds
 console.log(`${janOdds ? "OK" : "FAIL"} | jan1 1/X/2 odds present`);
 if (!janOdds) failed += 1;
 
+const kasng = SEED.find((m) => m.id === "custom-kasng-fg-zambioc");
+const selecp = SEED.find((m) => m.id === "custom-selecp-spb-vb-proepely");
+const nightJan = [
+  ["2027-01-01T22:44:00+03:00", "pre", "22:45", "0-0", false],
+  ["2027-01-01T22:45:00+03:00", "1h", "1'", null, true],
+  ["2027-01-01T23:29:00+03:00", "1h", "45'", null, true],
+  ["2027-01-01T23:30:00+03:00", "ht", "HT", null, true],
+  ["2027-01-01T23:44:00+03:00", "ht", "HT", null, true],
+  ["2027-01-01T23:45:00+03:00", "2h", "46'", null, true],
+  ["2027-01-02T00:29:00+03:00", "2h", "90'", null, true],
+  ["2027-01-02T00:30:00+03:00", "ft", "FT", "4-1", false]
+];
+for (const [iso, period, clock, score, live] of nightJan) {
+  const row = applyCustom(kasng, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | night ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const selecpFt = applyCustom(selecp, at("2027-01-02T00:30:00+03:00"));
+const selecpOk = selecpFt.period === "ft" && selecpFt.score === "3-2";
+console.log(`${selecpOk ? "OK" : "FAIL"} | Selecp Spb Vb FT ${selecpFt.score}`);
+if (!selecpOk) failed += 1;
+const kasngCs = (applyCustom(kasng, at("2027-01-01T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const selecpCs = (applyCustom(selecp, at("2027-01-01T18:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const kasngHas = kasngCs.some((s) => s.key === "cs41" && s.label === "4-1" && s.odd === 10.4);
+const selecpHas = selecpCs.some((s) => s.key === "cs32" && s.label === "3-2" && s.odd === 11.3);
+console.log(`${kasngHas ? "OK" : "FAIL"} | Kasng Fg correct score 4-1 at 10.4`);
+console.log(`${selecpHas ? "OK" : "FAIL"} | Selecp Spb Vb correct score 3-2 at 11.3`);
+if (!kasngHas) failed += 1;
+if (!selecpHas) failed += 1;
+const nightOdds = Number(applyCustom(kasng, at("2027-01-01T18:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(kasng, at("2027-01-01T18:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(selecp, at("2027-01-01T18:00:00+03:00")).odds["2"]) > 1;
+console.log(`${nightOdds ? "OK" : "FAIL"} | night 1/X/2 odds present`);
+if (!nightOdds) failed += 1;
+
 if (failed) process.exit(1);

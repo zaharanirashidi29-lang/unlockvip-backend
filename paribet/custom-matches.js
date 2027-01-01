@@ -518,6 +518,46 @@ const SEED = [
       { min: 86, side: "away" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-kasng-fg-zambioc",
+    home: "Kasng Fg",
+    away: "Zambioc",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-01T22:45:00+03:00",
+    finalHome: 4,
+    finalAway: 1,
+    odds: { 1: 1.82, x: 3.55, 2: 4.2 },
+    correctScoreOdd: 10.4,
+    goalTimes: [
+      { min: 11, side: "home" },
+      { min: 28, side: "away" },
+      { min: 44, side: "home" },
+      { min: 67, side: "home" },
+      { min: 84, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-selecp-spb-vb-proepely",
+    home: "Selecp Spb Vb",
+    away: "Proepely",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-01T22:45:00+03:00",
+    finalHome: 3,
+    finalAway: 2,
+    odds: { 1: 2.1, x: 3.35, 2: 3.5 },
+    correctScoreOdd: 11.3,
+    goalTimes: [
+      { min: 13, side: "home" },
+      { min: 26, side: "away" },
+      { min: 39, side: "home" },
+      { min: 62, side: "away" },
+      { min: 81, side: "home" }
+    ],
+    active: true
   })
 ];
 
