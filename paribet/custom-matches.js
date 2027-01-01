@@ -480,6 +480,44 @@ const SEED = [
       { min: 83, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-mistak-hp-gemip-sc",
+    home: "Mistak Hp",
+    away: "Gemip Sc",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-01T16:00:00+03:00",
+    finalHome: 1,
+    finalAway: 1,
+    odds: { 1: 2.2, x: 3.15, 2: 3.45 },
+    correctScoreOdd: 10.7,
+    goalTimes: [
+      { min: 22, side: "home" },
+      { min: 68, side: "away" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-parnd-vb-himaly",
+    home: "Parnd Vb",
+    away: "Himaly",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-01T16:00:00+03:00",
+    finalHome: 2,
+    finalAway: 4,
+    odds: { 1: 2.55, x: 3.4, 2: 2.65 },
+    correctScoreOdd: 11.5,
+    goalTimes: [
+      { min: 14, side: "away" },
+      { min: 29, side: "home" },
+      { min: 41, side: "away" },
+      { min: 58, side: "away" },
+      { min: 73, side: "home" },
+      { min: 86, side: "away" }
+    ],
+    active: true
   })
 ];
 
