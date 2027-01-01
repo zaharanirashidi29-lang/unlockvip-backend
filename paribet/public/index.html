@@ -96,16 +96,10 @@
       if (side) side.setAttribute("href", base + "/download");
       if (barLink) barLink.setAttribute("href", base + "/download");
       var s = document.createElement("script");
-      s.src = base + "/app.js?v=67";
+      s.src = base + "/app.js?v=68";
       document.body.appendChild(s);
       if ("serviceWorker" in navigator) {
-        var reloaded = false;
-        navigator.serviceWorker.addEventListener("controllerchange", function () {
-          if (reloaded) return;
-          reloaded = true;
-          location.reload();
-        });
-        navigator.serviceWorker.register(base + "/sw.js?v=40").then(function (reg) {
+        navigator.serviceWorker.register(base + "/sw.js?v=42").then(function (reg) {
           reg.update();
         }).catch(function () {});
       }
