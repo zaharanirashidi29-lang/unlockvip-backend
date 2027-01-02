@@ -1,15 +1,13 @@
-const CACHE = "paribet-app-v40";
+const CACHE = "paribet-app-v42";
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     const scope = self.registration.scope;
     const assets = [
-      "",
       "styles.css?v=34",
-      "app.js?v=67",
+      "app.js?v=68",
       "manifest.webmanifest",
-      "download",
       "icons/icon-192.png",
       "icons/icon-512.png"
     ];
@@ -34,29 +32,26 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchWithRetry(req) {
+async function fetchWithRetry(req, tries) {
   let lastErr = null;
-  for (let i = 0; i < 3; i++) {
+  const max = tries || 2;
+  for (let i = 0; i < max; i++) {
     try {
       return await fetch(req);
     } catch (err) {
       lastErr = err;
-      await wait(300 * (i + 1));
+      if (i < max - 1) await wait(200 * (i + 1));
     }
   }
   throw lastErr || new Error("network");
 }
 
-function shouldCache(url, res) {
-  return Boolean(
-    res &&
-    res.ok &&
-    (url.pathname === "/" ||
-      url.pathname.endsWith(".js") ||
-      url.pathname.endsWith(".css") ||
-      url.pathname.endsWith(".png") ||
-      url.pathname.endsWith(".webmanifest") ||
-      url.pathname === "/download")
+function isStatic(url) {
+  return (
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".css") ||
+    url.pathname.endsWith(".png") ||
+    url.pathname.endsWith(".webmanifest")
   );
 }
 
@@ -80,10 +75,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
   if (url.pathname.includes("/api/catalog")) {
     event.respondWith((async () => {
       try {
-        const res = await fetchWithRetry(req);
+        const res = await fetchWithRetry(req, 2);
         if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
@@ -104,10 +100,30 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.pathname.includes("/api/")) return;
 
+  if (isStatic(url)) {
+    event.respondWith((async () => {
+      const cached = await caches.match(req);
+      const fresh = fetchWithRetry(req, 2).then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => null);
+      if (cached) {
+        event.waitUntil(fresh);
+        return cached;
+      }
+      const res = await fresh;
+      return res || fallbackResponse(req);
+    })());
+    return;
+  }
+
   event.respondWith((async () => {
     try {
-      const res = await fetchWithRetry(req);
-      if (shouldCache(url, res)) {
+      const res = await fetchWithRetry(req, 2);
+      if (res && res.ok && (url.pathname === "/" || url.pathname === "/download" || req.mode === "navigate")) {
         const copy = res.clone();
         caches.open(CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
       }

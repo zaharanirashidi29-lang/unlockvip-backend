@@ -390,7 +390,8 @@ async function refreshCustomCache() {
 async function seedCustomMatches() {
   const existing = await loadCustomMatches();
   for (const seed of customMatches.SEED) {
-    const saved = existing.find((row) => row.id === seed.id);
+    const saved = existing.find((row) => row.id === seed.id)
+      || existing.find((row) => row.home === seed.home && row.away === seed.away && row.kickoff === seed.kickoff);
     if (!saved) {
       await saveCustomMatch(seed);
       continue;
@@ -1325,6 +1326,18 @@ async function sweepOpenDeposits() {
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+app.use((req, res, next) => {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "")
+    .split(",")[0]
+    .split(":")[0]
+    .toLowerCase();
+  if (host.startsWith("www.")) {
+    const dest = host.slice(4);
+    return res.redirect(301, `https://${dest}${req.originalUrl || "/"}`);
+  }
+  next();
+});
+app.get(["/", "/index.html"], (req, res) => sendIndex(req, res));
 app.use(
   express.static(path.join(__dirname, "public"), {
     etag: false,
@@ -2477,9 +2490,29 @@ app.get("/health", (_req, res) => {
   });
 });
 
+function sendIndex(req, res) {
+  const file = path.join(__dirname, "public", "index.html");
+  let html = fs.readFileSync(file, "utf8");
+  const payload = JSON.stringify(homeCatalogPayload()).replace(/</g, "\\u003c");
+  html = html.replace("</head>", `<script>window.PARIBET_HOME=${payload};</script></head>`);
+  const body = Buffer.from(html);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  if (String(req.headers["accept-encoding"] || "").includes("gzip")) {
+    zlib.gzip(body, (err, gz) => {
+      if (err) return res.end(body);
+      res.setHeader("Content-Encoding", "gzip");
+      res.end(gz);
+    });
+    return;
+  }
+  res.end(body);
+}
+
 app.get("*", (req, res, next) => {
   if (req.path.startsWith("/api")) return next();
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+  if (req.path.startsWith("/admin")) return next();
+  sendIndex(req, res);
 });
 
 async function reverseFakeDeposits() {
