@@ -336,4 +336,44 @@ const nightOdds = Number(applyCustom(kasng, at("2027-01-01T18:00:00+03:00")).odd
 console.log(`${nightOdds ? "OK" : "FAIL"} | night 1/X/2 odds present`);
 if (!nightOdds) failed += 1;
 
+const shuknr = SEED.find((m) => m.id === "custom-shuknr-doubd-cp");
+const nature = SEED.find((m) => m.id === "custom-nature-sc-vb-hally-way");
+const jan2 = [
+  ["2027-01-02T15:59:00+03:00", "pre", "16:00", "0-0", false],
+  ["2027-01-02T16:00:00+03:00", "1h", "1'", null, true],
+  ["2027-01-02T16:44:00+03:00", "1h", "45'", null, true],
+  ["2027-01-02T16:45:00+03:00", "ht", "HT", null, true],
+  ["2027-01-02T16:59:00+03:00", "ht", "HT", null, true],
+  ["2027-01-02T17:00:00+03:00", "2h", "46'", null, true],
+  ["2027-01-02T17:44:00+03:00", "2h", "90'", null, true],
+  ["2027-01-02T17:45:00+03:00", "ft", "FT", "3-1", false]
+];
+for (const [iso, period, clock, score, live] of jan2) {
+  const row = applyCustom(shuknr, at(iso));
+  const ok = row.period === period && row.clock === clock && row.live === live && (score == null || row.score === score);
+  console.log(`${ok ? "OK" : "FAIL"} | jan2 ${iso} | ${row.period} ${row.clock} ${row.score} live=${row.live}`);
+  if (!ok) failed += 1;
+}
+const natureFt = applyCustom(nature, at("2027-01-02T17:45:00+03:00"));
+const natureOk = natureFt.period === "ft" && natureFt.score === "2-4";
+console.log(`${natureOk ? "OK" : "FAIL"} | Nature Sc Vb FT ${natureFt.score}`);
+if (!natureOk) failed += 1;
+const shuknrCs = (applyCustom(shuknr, at("2027-01-02T10:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const natureCs = (applyCustom(nature, at("2027-01-02T10:00:00+03:00")).markets.find((g) => g.id === "cs") || {}).sels || [];
+const shuknrHas = shuknrCs.some((s) => s.key === "cs31" && s.label === "3-1" && s.odd === 10.7);
+const natureHas = natureCs.some((s) => s.key === "cs24" && s.label === "2-4" && s.odd === 11.9);
+console.log(`${shuknrHas ? "OK" : "FAIL"} | Shuknr correct score 3-1 at 10.7`);
+console.log(`${natureHas ? "OK" : "FAIL"} | Nature Sc Vb correct score 2-4 at 11.9`);
+if (!shuknrHas) failed += 1;
+if (!natureHas) failed += 1;
+const jan2Odds = Number(applyCustom(shuknr, at("2027-01-02T10:00:00+03:00")).odds["1"]) > 1
+  && Number(applyCustom(shuknr, at("2027-01-02T10:00:00+03:00")).odds.x) > 1
+  && Number(applyCustom(nature, at("2027-01-02T10:00:00+03:00")).odds["2"]) > 1;
+console.log(`${jan2Odds ? "OK" : "FAIL"} | jan2 1/X/2 odds present`);
+if (!jan2Odds) failed += 1;
+const jan2Upcoming = applyCustom(shuknr, at("2027-01-02T10:00:00+03:00"));
+const jan2UpcomingOk = jan2Upcoming.period === "pre" && jan2Upcoming.score === "0-0" && jan2Upcoming.live === false;
+console.log(`${jan2UpcomingOk ? "OK" : "FAIL"} | Shuknr upcoming before kickoff`);
+if (!jan2UpcomingOk) failed += 1;
+
 if (failed) process.exit(1);

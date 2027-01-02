@@ -558,6 +558,46 @@ const SEED = [
       { min: 81, side: "home" }
     ],
     active: true
+  }),
+  normalizeCustom({
+    id: "custom-shuknr-doubd-cp",
+    home: "Shuknr",
+    away: "Doubd Cp",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-02T16:00:00+03:00",
+    finalHome: 3,
+    finalAway: 1,
+    odds: { 1: 1.9, x: 3.45, 2: 4.05 },
+    correctScoreOdd: 10.7,
+    goalTimes: [
+      { min: 12, side: "home" },
+      { min: 27, side: "away" },
+      { min: 51, side: "home" },
+      { min: 78, side: "home" }
+    ],
+    active: true
+  }),
+  normalizeCustom({
+    id: "custom-nature-sc-vb-hally-way",
+    home: "Nature Sc Vb",
+    away: "Hally Way",
+    sport: "football",
+    league: "Custom",
+    kickoff: "2027-01-02T16:00:00+03:00",
+    finalHome: 2,
+    finalAway: 4,
+    odds: { 1: 2.55, x: 3.4, 2: 2.65 },
+    correctScoreOdd: 11.9,
+    goalTimes: [
+      { min: 9, side: "away" },
+      { min: 21, side: "home" },
+      { min: 38, side: "away" },
+      { min: 55, side: "away" },
+      { min: 70, side: "home" },
+      { min: 84, side: "away" }
+    ],
+    active: true
   })
 ];
 

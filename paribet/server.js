@@ -390,7 +390,8 @@ async function refreshCustomCache() {
 async function seedCustomMatches() {
   const existing = await loadCustomMatches();
   for (const seed of customMatches.SEED) {
-    const saved = existing.find((row) => row.id === seed.id);
+    const saved = existing.find((row) => row.id === seed.id)
+      || existing.find((row) => row.home === seed.home && row.away === seed.away && row.kickoff === seed.kickoff);
     if (!saved) {
       await saveCustomMatch(seed);
       continue;
